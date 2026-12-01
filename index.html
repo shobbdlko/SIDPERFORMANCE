@@ -54,7 +54,7 @@
             IO-WISE FIR & SID ANALYTICS PORTAL
           </h1>
           <p id="hierarchySubtitle" class="text-xs text-slate-400">
-            Hierarchy Path: Analytics District Lucknow East (Commissionerate Lucknow) PS Babu Banarasi Das (BBD) • <span class="text-cyan-300">Date Range: 2024-07-01 to 2026-12-01</span>
+            Commissionerate Lucknow
           </p>
         </div>
       </div>
@@ -100,23 +100,21 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">FIR LINKING STATUS</label>
-          <select id="firStatusFilter" onchange="applyFilters()"
+          <label class="block text-xs text-slate-400 mb-1">SID STATISTICS</label>
+          <select id="sidStatsFilter" onchange="applyFilters()"
             class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
-            <option value="ALL">ALL FIR STATUS</option>
-            <option value="100">100% LINKED (0 UNLINKED)</option>
-            <option value="HIGH">≥ 80% LINKED</option>
-            <option value="LOW">&lt; 80% LINKED</option>
-            <option value="UNLINKED">HAS UNLINKED FIR (&gt; 0)</option>
+            <option value="ALL">ALL SID STATUS</option>
+            <option value="LINKED">LINKED</option>
+            <option value="UNLINKED">UNLINKED</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">SID LINKING STATUS</label>
-          <select id="sidStatusFilter" onchange="applyFilters()"
+          <label class="block text-xs text-slate-400 mb-1">FIR STATISTICS</label>
+          <select id="firStatsFilter" onchange="applyFilters()"
             class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
-            <option value="ALL">ALL SID STATUS</option>
-            <option value="100">100% LINKED SID</option>
-            <option value="PENDING">HAS UNLINKED / DELETED SID</option>
+            <option value="ALL">ALL FIR STATUS</option>
+            <option value="LINKED">LINKED</option>
+            <option value="UNLINKED">UNLINKED</option>
           </select>
         </div>
       </div>
@@ -184,7 +182,10 @@
         <div class="h-64 flex items-center justify-center"><canvas id="sidDoughnutChart"></canvas></div>
       </div>
       <div class="glass-card rounded-xl p-5">
-        <h3 class="text-sm font-semibold text-slate-200 mb-4">⚠️ Top IOs with Unlinked FIRs</h3>
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="text-sm font-semibold text-slate-200">⚠️ Top IOs with Unlinked FIRs</h3>
+          <span id="topUnlinkedRangeBadge" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">All Records</span>
+        </div>
         <div class="h-64 flex items-center justify-center"><canvas id="topUnlinkedBarChart"></canvas></div>
       </div>
     </div>
@@ -195,7 +196,7 @@
         <div class="flex items-center gap-3">
           <h3 class="text-sm font-semibold text-cyan-300">📋 IO-Wise Detailed Statistics</h3>
           <span class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full no-print">
-            💡 किसी भी IO के नाम पर क्लिक करके Sheet2 से SID विवरण देखें
+            💡 किसी भी IO के नाम पर क्लिक करके SID विवरण देखें
           </span>
           <button onclick="downloadFilteredPDF()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5 no-print">
             📄 Download PDF (A4)
@@ -246,10 +247,9 @@
   <!-- IO SID Detail Modal (Fetched live from Sheet2) -->
   <div id="ioDetailModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="glass-card rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col border border-cyan-500/40 shadow-2xl overflow-hidden">
-      <!-- Modal Header -->
       <div class="px-6 py-4 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-4">
         <div>
-          <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold">Sheet2 Live Record • IO Wise SID Details</span>
+          <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold">IO Wise SID Details</span>
           <h3 id="modalIoTitle" class="brand-font text-base md:text-lg font-bold text-white mt-0.5">IO NAME</h3>
         </div>
         <div class="flex items-center gap-2">
@@ -264,7 +264,6 @@
         </div>
       </div>
 
-      <!-- Modal Summary Strip -->
       <div id="modalSummaryBar" class="px-6 py-3 bg-slate-900/70 border-b border-slate-800 flex flex-wrap items-center gap-4 text-xs">
         <span class="text-slate-400">Total FIRs: <strong id="modalTotalFir" class="text-white">0</strong></span>
         <span class="text-slate-400">Total SIDs: <strong id="modalTotalSid" class="text-cyan-300">0</strong></span>
@@ -272,7 +271,6 @@
         <span class="text-slate-400">Unlinked / Other: <strong id="modalUnlinkedSid" class="text-rose-400">0</strong></span>
       </div>
 
-      <!-- Modal Body -->
       <div class="flex-1 overflow-y-auto p-5">
         <div id="modalLoader" class="py-12 text-center hidden">
           <div class="inline-block w-8 h-8 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3"></div>
@@ -301,10 +299,11 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwSMY4o27r3Sdto3luFUh_rztGVv6GYLjliYHHKMjw1HDC_cqDKiRlUjmguEb3WvBZA/exec";
-    const AUTO_REFRESH_INTERVAL_MS = 120000; // हर 2 मिनट में ऑटो-चेक
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwEjXISz_7JPoLkV_qvUgJXhAS5UipxKwm7ZUDGdCGaw7YKV0We4RE2BIwJiKyrc_Hf/exec";
+    const AUTO_REFRESH_INTERVAL_MS = 120000;
 
     let masterData = [];
+    let allDetailRows = [];
     let filteredData = [];
     let currentPage = 1;
     const rowsPerPage = 20;
@@ -398,6 +397,7 @@
           }
 
           masterData = data.records || [];
+          allDetailRows = data.detailRows || [];
           lastKnownUpdatedRaw = incomingUpdated;
 
           if (data.hierarchyPath) {
@@ -423,16 +423,34 @@
       }
     }
 
-    // ================= IO CLICK -> FETCH SHEET2 SID DETAILS =================
+    function extractMobileFromText(txt) {
+      const m = String(txt || "").match(/(?:MOBILE\s*[-:]?\s*)?(\d{10})\b/i);
+      return m ? m[1] : "";
+    }
+
+    function isUnlinkedFirStatus(statusVal) {
+      const s = String(statusVal || "")
+        .toLowerCase()
+        .replace(/[-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!s || s === "-") return false;
+      if (s.includes("not unlinked") || (s.includes("linked") && !s.includes("unlinked"))) {
+        return false;
+      }
+      return s.includes("unlinked") || s.includes("not linked") || s.includes("pending");
+    }
+
     async function openIoSidDetails(ioFullName, ioDisplayName, rank, mobile = "") {
       const modal = document.getElementById("ioDetailModal");
       const loader = document.getElementById("modalLoader");
       const errBox = document.getElementById("modalErrorBox");
       const tableWrap = document.getElementById("modalTableWrapper");
 
+      const sidStatsVal = document.getElementById("sidStatsFilter").value;
       const mobBadge = mobile ? ` • 📱 ${mobile}` : "";
       document.getElementById("modalIoTitle").textContent = `${ioDisplayName} (${rank})${mobBadge}`;
-      document.getElementById("modalSidFilter").value = "ALL";
+      document.getElementById("modalSidFilter").value = sidStatsVal === "ALL" ? "ALL" : sidStatsVal;
       document.getElementById("modalTotalFir").textContent = "0";
       document.getElementById("modalTotalSid").textContent = "0";
       document.getElementById("modalLinkedSid").textContent = "0";
@@ -454,7 +472,17 @@
           throw new Error(data.message || "डेटा लोड करने में त्रुटि हुई।");
         }
 
-        currentModalRecords = data.details || [];
+        let apiDetails = data.details || [];
+        if (apiDetails.length === 0 && allDetailRows.length > 0) {
+          const tMob = mobile || extractMobileFromText(queryKey);
+          const tLower = String(ioDisplayName || queryKey).toLowerCase();
+          apiDetails = allDetailRows.filter(d => {
+            const dMob = String(d.mobile || extractMobileFromText(d.io || "")).trim();
+            if (tMob && dMob) return dMob === tMob;
+            return String(d.io || "").toLowerCase().includes(tLower) || String(d.ioName || "").toLowerCase().includes(tLower);
+          });
+        }
+        currentModalRecords = apiDetails;
         updateModalSummary();
         renderModalTable();
 
@@ -481,6 +509,41 @@
       document.getElementById("modalUnlinkedSid").textContent = unlinkedSid;
     }
 
+    function extractCleanFirNo(val) {
+      const s = String(val || "").trim();
+      if (!s || s === "-") return "-";
+      const m = s.match(/(\d{1,6}\s*\/\s*\d{4})/);
+      if (m) return m[1].replace(/\s+/g, "");
+      const leadSlashYear = s.match(/^([0-9A-Za-z-]+\s*\/\s*\d{2,4})/);
+      if (leadSlashYear) return leadSlashYear[1].replace(/\s+/g, "");
+      return s.split(/[\s(|-]/)[0].trim() || s;
+    }
+
+    function formatDateDDMMYYYY(val) {
+      const s = String(val || "").trim();
+      if (!s || s === "-") return "-";
+      let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s].*)?$/);
+      if (m) {
+        return `${String(Number(m[3])).padStart(2, "0")}/${String(Number(m[2])).padStart(2, "0")}/${m[1]}`;
+      }
+      m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:[\s].*)?$/);
+      if (m) {
+        const p1 = Number(m[1]);
+        const p2 = Number(m[2]);
+        let yr = Number(m[3]);
+        if (yr < 100) yr += yr >= 70 ? 1900 : 2000;
+
+        let day = p1;
+        let month = p2;
+        if (p1 <= 12 && p2 > 12) {
+          month = p1;
+          day = p2;
+        }
+        return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${yr}`;
+      }
+      return s;
+    }
+
     function renderModalTable() {
       const filterVal = document.getElementById("modalSidFilter").value;
       const tbody = document.getElementById("modalTableBody");
@@ -493,16 +556,16 @@
       });
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Sheet2 में इस IO के लिए कोई रिकॉर्ड नहीं मिला।</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">IO के लिए कोई रिकॉर्ड नहीं मिला।</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map((r, idx) => {
         const firSt = String(r.firStatus || "-");
         const sidSt = String(r.sidStatus || "-");
-        const firDate = String(r.dateOfFir || "-").trim() || "-";
+        const firDate = formatDateDDMMYYYY(r.dateOfFir);
 
-        const firBadge = firSt.toLowerCase().includes("unlinked")
+        const firBadge = isUnlinkedFirStatus(firSt)
           ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">${firSt}</span>`
           : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">${firSt}</span>`;
 
@@ -513,7 +576,7 @@
         return `
           <tr class="hover:bg-slate-800/60 transition">
             <td class="py-2.5 px-3 font-mono text-cyan-400 font-bold">${idx + 1}</td>
-            <td class="py-2.5 px-3 font-mono font-semibold text-white">${r.firNo || "-"}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-white">${extractCleanFirNo(r.firNo)}</td>
             <td class="py-2.5 px-3 text-center font-mono text-amber-200">${firDate}</td>
             <td class="py-2.5 px-3 text-center">${firBadge}</td>
             <td class="py-2.5 px-3 text-center">${sidBadge}</td>
@@ -531,7 +594,6 @@
       if (e.key === "Escape") closeIoModal();
     });
 
-    // ================= FILTERS, KPI, CHARTS & MAIN TABLE =================
     function populateDropdowns() {
       const ranks = [...new Set(masterData.map(r => r.rank).filter(Boolean))].sort();
       const psList = [...new Set(masterData.map(r => r.psName).filter(Boolean))].sort();
@@ -547,8 +609,8 @@
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
       const rank = document.getElementById("rankFilter").value;
       const ps = document.getElementById("psFilter").value;
-      const firStatus = document.getElementById("firStatusFilter").value;
-      const sidStatus = document.getElementById("sidStatusFilter").value;
+      const sidStats = document.getElementById("sidStatsFilter").value;
+      const firStats = document.getElementById("firStatsFilter").value;
 
       filteredData = masterData.filter(row => {
         const matchSearch = !query ||
@@ -558,22 +620,32 @@
         const matchRank = rank === "ALL" || row.rank === rank;
         const matchPs = ps === "ALL" || row.psName === ps;
 
-        let matchFir = true;
-        if (firStatus === "100") matchFir = row.firTotal > 0 && row.firUnlinked === 0;
-        else if (firStatus === "HIGH") matchFir = row.firPct >= 80;
-        else if (firStatus === "LOW") matchFir = row.firPct < 80;
-        else if (firStatus === "UNLINKED") matchFir = row.firUnlinked > 0;
+        // IO-Wise Detailed Statistics टेबल के SID Statistics कॉलम के अनुरूप फ़िल्टर
+        const sidLinkedCount = Number(row.sidLinked) || 0;
+        const sidUnlinkedCount = Number(row.sidUnlinked) || 0;
+        let matchSidStats = true;
+        if (sidStats === "LINKED") {
+          matchSidStats = sidLinkedCount > 0;
+        } else if (sidStats === "UNLINKED") {
+          matchSidStats = sidUnlinkedCount > 0;
+        }
 
-        let matchSid = true;
-        if (sidStatus === "100") matchSid = row.sidTotal > 0 && row.sidUnlinked === 0 && row.sidDeleted === 0;
-        else if (sidStatus === "PENDING") matchSid = (row.sidUnlinked + row.sidLater + row.sidDeleted) > 0;
+        // IO-Wise Detailed Statistics टेबल के FIR Statistics कॉलम के अनुरूप फ़िल्टर
+        const firLinkedCount = Number(row.firLinked) || 0;
+        const firUnlinkedCount = Number(row.firUnlinked) || 0;
+        let matchFirStats = true;
+        if (firStats === "LINKED") {
+          matchFirStats = firLinkedCount > 0;
+        } else if (firStats === "UNLINKED") {
+          matchFirStats = firUnlinkedCount > 0;
+        }
 
-        return matchSearch && matchRank && matchPs && matchFir && matchSid;
+        return matchSearch && matchRank && matchPs && matchSidStats && matchFirStats;
       });
 
       currentPage = 1;
       updateKPIs();
-      updateCharts();
+      updateCharts(sidStats, firStats);
       renderTable();
     }
 
@@ -581,8 +653,8 @@
       document.getElementById("searchInput").value = "";
       document.getElementById("rankFilter").value = "ALL";
       document.getElementById("psFilter").value = "ALL";
-      document.getElementById("firStatusFilter").value = "ALL";
-      document.getElementById("sidStatusFilter").value = "ALL";
+      document.getElementById("sidStatsFilter").value = "ALL";
+      document.getElementById("firStatsFilter").value = "ALL";
       applyFilters();
     }
 
@@ -634,9 +706,9 @@
       document.getElementById("kpiSidPendingDetail").textContent = `${sidUnlinked} Unl / ${sidDeleted} Del`;
     }
 
-    function updateCharts() {
-      const firLinked = filteredData.reduce((acc, r) => acc + (r.firLinked || 0), 0);
-      const firUnlinked = filteredData.reduce((acc, r) => acc + (r.firUnlinked || 0), 0);
+    function updateCharts(sidStats = "ALL", firStats = "ALL") {
+      const firLinked = filteredData.reduce((acc, r) => acc + (Number(r.firLinked) || 0), 0);
+      const firUnlinked = filteredData.reduce((acc, r) => acc + (Number(r.firUnlinked) || 0), 0);
 
       if (firChartInst) firChartInst.destroy();
       firChartInst = new Chart(document.getElementById("firDoughnutChart"), {
@@ -657,10 +729,10 @@
         }
       });
 
-      const sidLinked = filteredData.reduce((acc, r) => acc + (r.sidLinked || 0), 0);
-      const sidUnlinked = filteredData.reduce((acc, r) => acc + (r.sidUnlinked || 0), 0);
-      const sidLater = filteredData.reduce((acc, r) => acc + (r.sidLater || 0), 0);
-      const sidDeleted = filteredData.reduce((acc, r) => acc + (r.sidDeleted || 0), 0);
+      const sidLinked = filteredData.reduce((acc, r) => acc + (Number(r.sidLinked) || 0), 0);
+      const sidUnlinked = filteredData.reduce((acc, r) => acc + (Number(r.sidUnlinked) || 0), 0);
+      const sidLater = filteredData.reduce((acc, r) => acc + (Number(r.sidLater) || 0), 0);
+      const sidDeleted = filteredData.reduce((acc, r) => acc + (Number(r.sidDeleted) || 0), 0);
 
       if (sidChartInst) sidChartInst.destroy();
       sidChartInst = new Chart(document.getElementById("sidDoughnutChart"), {
@@ -681,19 +753,33 @@
         }
       });
 
+      const rangeBadge = document.getElementById("topUnlinkedRangeBadge");
+      if (rangeBadge) {
+        const activeTags = [];
+        if (sidStats !== "ALL") activeTags.push(`SID: ${sidStats}`);
+        if (firStats !== "ALL") activeTags.push(`FIR: ${firStats}`);
+        rangeBadge.textContent = activeTags.length ? activeTags.join(" | ") : "All Records";
+      }
+
       const topUnlinked = [...filteredData]
-        .filter(r => r.firUnlinked > 0)
-        .sort((a, b) => b.firUnlinked - a.firUnlinked)
+        .filter(r => (Number(r.firUnlinked) || 0) > 0)
+        .sort((a, b) => (Number(b.firUnlinked) || 0) - (Number(a.firUnlinked) || 0) || (Number(b.firTotal) || 0) - (Number(a.firTotal) || 0))
         .slice(0, 7);
+
+      const barChartLabel = "Unlinked FIRs";
 
       if (barChartInst) barChartInst.destroy();
       barChartInst = new Chart(document.getElementById("topUnlinkedBarChart"), {
         type: "bar",
         data: {
-          labels: topUnlinked.map(r => r.ioName.split(" ").slice(0, 2).join(" ")),
+          labels: topUnlinked.length
+            ? topUnlinked.map(r => r.ioName.split(" ").slice(0, 2).join(" "))
+            : ["No Unlinked FIRs"],
           datasets: [{
-            label: "Unlinked FIRs",
-            data: topUnlinked.map(r => r.firUnlinked),
+            label: barChartLabel,
+            data: topUnlinked.length
+              ? topUnlinked.map(r => Number(r.firUnlinked) || 0)
+              : [0],
             backgroundColor: "#f43f5e",
             borderRadius: 4
           }]
@@ -703,10 +789,30 @@
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.1)" } },
+            x: {
+              beginAtZero: true,
+              ticks: { precision: 0, color: "#94a3b8", font: { size: 10 } },
+              grid: { color: "rgba(148,163,184,0.1)" }
+            },
             y: { ticks: { color: "#e2e8f0", font: { size: 10 } }, grid: { display: false } }
           },
-          plugins: { legend: { display: false } }
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  return topUnlinked[idx]?.ioFullName || topUnlinked[idx]?.ioName || "";
+                },
+                label: (ctx) => {
+                  const idx = ctx.dataIndex ?? 0;
+                  const totalFir = topUnlinked[idx]?.firTotal ?? "";
+                  const baseTxt = `${barChartLabel}: ${ctx.parsed.x}`;
+                  return totalFir !== "" ? `${baseTxt} (Total FIRs: ${totalFir})` : baseTxt;
+                }
+              }
+            }
+          }
         }
       });
     }
@@ -749,7 +855,7 @@
           <td class="py-2.5 px-3 font-medium">
             <button onclick="openIoSidDetails('${escapeAttr(r.ioFullName)}', '${escapeAttr(r.ioName)}', '${escapeAttr(r.rank)}', '${escapeAttr(r.mobile || "")}')"
               class="text-left text-cyan-300 hover:text-white hover:underline font-semibold flex flex-col items-start gap-0.5 transition cursor-pointer"
-              title="${escapeAttr(r.ioName)} का SID विवरण देखें">
+              title="Sheet2 से ${escapeAttr(r.ioName)} का SID विवरण देखें">
               <span class="flex items-center gap-1.5">
                 <span>${r.ioName}</span>
               </span>
