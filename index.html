@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>IO-Wise FIR & SID Analytics Dashboard | Commissionerate Lucknow</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #e2e8f0; }
+    .brand-font { font-family: 'Orbitron', sans-serif; }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printableArea, #printableArea * { visibility: visible; }
+      #printableArea {
+        position: absolute; left: 0; top: 0; width: 100%;
+        background-color: #ffffff !important; color: #000000 !important; padding: 10px;
+      }
+      #printableArea th {
+        background-color: #f1f5f9 !important;
+        color: #000000 !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="glass-card sticky top-0 z-40 border-b border-cyan-500/30 px-6 py-4 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-400 font-bold text-xl">
+          📊
+        </div>
+        <div>
+          <h1 class="brand-font text-lg md:text-xl font-bold text-cyan-400 tracking-wide">
+            IO-WISE FIR & SID ANALYTICS PORTAL
+          </h1>
+          <p id="hierarchySubtitle" class="text-xs text-slate-400">
+            Hierarchy Path: Analytics District Lucknow East (Commissionerate Lucknow) PS Babu Banarasi Das (BBD) • <span class="text-cyan-300">Date Range: 2024-07-01 to 2026-12-01</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <span id="syncStatusBadge" class="text-xs px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          ⏳ Connecting to Google Sheet...
+        </span>
+        <button onclick="fetchLiveCloudData(false)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-400/40 text-xs font-semibold transition flex items-center gap-1.5" title="Refresh Live Data">
+          🔄 Sync Now
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-6 space-y-6">
+
+    <!-- Filters -->
+    <div class="glass-card rounded-xl p-5 no-print">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-cyan-300 uppercase tracking-wider">🔍 Data Filters (IO Performance Analysis)</h3>
+        <button onclick="resetFilters()" class="text-xs text-cyan-400 hover:underline">Reset All Filters</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">SEARCH IO NAME</label>
+          <input type="text" id="searchInput" oninput="applyFilters()" placeholder="ENTER IO NAME..."
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">RANK FILTER</label>
+          <select id="rankFilter" onchange="applyFilters()"
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+            <option value="ALL">ALL RANKS</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">PS NAME</label>
+          <select id="psFilter" onchange="applyFilters()"
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+            <option value="ALL">ALL POLICE STATIONS</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">FIR LINKING STATUS</label>
+          <select id="firStatusFilter" onchange="applyFilters()"
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+            <option value="ALL">ALL FIR STATUS</option>
+            <option value="100">100% LINKED (0 UNLINKED)</option>
+            <option value="HIGH">≥ 80% LINKED</option>
+            <option value="LOW">&lt; 80% LINKED</option>
+            <option value="UNLINKED">HAS UNLINKED FIR (&gt; 0)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">SID LINKING STATUS</label>
+          <select id="sidStatusFilter" onchange="applyFilters()"
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+            <option value="ALL">ALL SID STATUS</option>
+            <option value="100">100% LINKED SID</option>
+            <option value="PENDING">HAS UNLINKED / DELETED SID</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 no-print">
+      <div class="glass-card rounded-xl p-4 border-l-4 border-l-cyan-400">
+        <p class="text-[11px] text-slate-400 uppercase font-semibold">Total IOs</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <h4 id="kpiTotalIO" class="text-2xl font-bold text-white">0</h4>
+          <span id="kpiTotalIOPct" class="text-xs text-cyan-400 font-medium">100%</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4 border-l-4 border-l-blue-400">
+        <p class="text-[11px] text-slate-400 uppercase font-semibold">Total FIRs</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <h4 id="kpiFirTotal" class="text-2xl font-bold text-blue-400">0</h4>
+          <span class="text-xs text-slate-400 font-medium">Cases</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4 border-l-4 border-l-emerald-400">
+        <p class="text-[11px] text-slate-400 uppercase font-semibold">Linked FIRs</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <h4 id="kpiFirLinked" class="text-2xl font-bold text-emerald-400">0</h4>
+          <span id="kpiFirLinkedPct" class="text-xs text-emerald-300 font-medium">0%</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4 border-l-4 border-l-rose-500">
+        <p class="text-[11px] text-slate-400 uppercase font-semibold">Unlinked FIRs</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <h4 id="kpiFirUnlinked" class="text-2xl font-bold text-rose-400">0</h4>
+          <span id="kpiFirUnlinkedPct" class="text-xs text-rose-300 font-medium">0%</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4 border-l-4 border-l-teal-400">
+        <p class="text-[11px] text-slate-400 uppercase font-semibold">Linked SIDs</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <h4 id="kpiSidLinked" class="text-2xl font-bold text-teal-300">0</h4>
+          <span id="kpiSidLinkedPct" class="text-xs text-teal-300 font-medium">0%</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4 border-l-4 border-l-amber-500">
+        <p class="text-[11px] text-slate-400 uppercase font-semibold">Unlinked / Del. SID</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <h4 id="kpiSidPending" class="text-2xl font-bold text-amber-400">0</h4>
+          <span id="kpiSidPendingDetail" class="text-[11px] text-amber-300 font-medium">0 U / 0 D</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+      <div class="glass-card rounded-xl p-5">
+        <h3 class="text-sm font-semibold text-slate-200 mb-4">🎯 Overall FIR Linking Distribution</h3>
+        <div class="h-64 flex items-center justify-center"><canvas id="firDoughnutChart"></canvas></div>
+      </div>
+      <div class="glass-card rounded-xl p-5">
+        <h3 class="text-sm font-semibold text-slate-200 mb-4">🎯 Overall SID Status Distribution</h3>
+        <div class="h-64 flex items-center justify-center"><canvas id="sidDoughnutChart"></canvas></div>
+      </div>
+      <div class="glass-card rounded-xl p-5">
+        <h3 class="text-sm font-semibold text-slate-200 mb-4">⚠️ Top IOs with Unlinked FIRs</h3>
+        <div class="h-64 flex items-center justify-center"><canvas id="topUnlinkedBarChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <div id="printableArea" class="glass-card rounded-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h3 class="text-sm font-semibold text-cyan-300">📋 IO-Wise Detailed Statistics</h3>
+          <span class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full no-print">
+            💡 किसी भी IO के नाम पर क्लिक करके Sheet2 से SID विवरण देखें
+          </span>
+          <button onclick="downloadFilteredPDF()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5 no-print">
+            📄 Download PDF (A4)
+          </button>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <span id="tableCountInfo">Showing 0 records</span>
+          <div class="flex items-center gap-1 no-print">
+            <button onclick="changePage(-1)" id="prevPageBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Prev</button>
+            <span id="pageIndicator" class="px-2 text-slate-200 font-medium">1 / 1</span>
+            <button onclick="changePage(1)" id="nextPageBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Next</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-950/90 text-cyan-300 border-b border-slate-700 uppercase text-[11px]">
+              <th colspan="4" class="py-2 px-4 border-r border-slate-800">Investigating Officer Details</th>
+              <th colspan="4" class="py-2 px-4 text-center border-r border-slate-800 bg-blue-950/30">FIR Statistics</th>
+              <th colspan="6" class="py-2 px-4 text-center bg-teal-950/30">SID Statistics</th>
+            </tr>
+            <tr class="bg-slate-900/90 text-slate-300 border-b border-slate-700 uppercase">
+              <th class="py-3 px-3">Sr No</th>
+              <th class="py-3 px-3">PS Name</th>
+              <th class="py-3 px-3 cursor-pointer hover:text-cyan-400" onclick="sortByField('ioName')">IO Name ↕️</th>
+              <th class="py-3 px-3 border-r border-slate-800">Rank</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-400" onclick="sortByField('firTotal')">Total ↕️</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-400" onclick="sortByField('firLinked')">Linked ↕️</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-400" onclick="sortByField('firPct')">(%) ↕️</th>
+              <th class="py-3 px-3 text-center border-r border-slate-800 cursor-pointer hover:text-cyan-400" onclick="sortByField('firUnlinked')">Unlinked ↕️</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-400" onclick="sortByField('sidTotal')">Total ↕️</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-400" onclick="sortByField('sidLinked')">Linked SID ↕️</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-cyan-400" onclick="sortByField('sidPct')">(%) ↕️</th>
+              <th class="py-3 px-3 text-center">Unlinked</th>
+              <th class="py-3 px-3 text-center">Later</th>
+              <th class="py-3 px-3 text-center">Deleted</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+          <tfoot id="dataTableFoot" class="bg-slate-900/95 font-bold text-cyan-300 border-t-2 border-cyan-500/40"></tfoot>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- IO SID Detail Modal (Fetched live from Sheet2) -->
+  <div id="ioDetailModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="glass-card rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col border border-cyan-500/40 shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold">Sheet2 Live Record • IO Wise SID Details</span>
+          <h3 id="modalIoTitle" class="brand-font text-base md:text-lg font-bold text-white mt-0.5">IO NAME</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="modalSidFilter" onchange="renderModalTable()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+            <option value="ALL">All Status</option>
+            <option value="LINKED">Linked Only</option>
+            <option value="UNLINKED">Unlinked / Pending</option>
+          </select>
+          <button onclick="closeIoModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center transition font-bold">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Summary Strip -->
+      <div id="modalSummaryBar" class="px-6 py-3 bg-slate-900/70 border-b border-slate-800 flex flex-wrap items-center gap-4 text-xs">
+        <span class="text-slate-400">Total FIRs: <strong id="modalTotalFir" class="text-white">0</strong></span>
+        <span class="text-slate-400">Total SIDs: <strong id="modalTotalSid" class="text-cyan-300">0</strong></span>
+        <span class="text-slate-400">Linked SID: <strong id="modalLinkedSid" class="text-emerald-400">0</strong></span>
+        <span class="text-slate-400">Unlinked / Other: <strong id="modalUnlinkedSid" class="text-rose-400">0</strong></span>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5">
+        <div id="modalLoader" class="py-12 text-center hidden">
+          <div class="inline-block w-8 h-8 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+          <p class="text-sm text-cyan-300 font-medium">SID विवरण लोड हो रहा है...</p>
+        </div>
+
+        <div id="modalErrorBox" class="hidden py-8 text-center text-rose-400 text-sm"></div>
+
+        <div id="modalTableWrapper" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-cyan-300 border-b border-slate-700 uppercase">
+                <th class="py-2.5 px-3">Sr No</th>
+                <th class="py-2.5 px-3">FIR NO</th>
+                <th class="py-2.5 px-3 text-center">DATE OF FIR</th>
+                <th class="py-2.5 px-3 text-center">FIR Status</th>
+                <th class="py-2.5 px-3 text-center">SID Status</th>
+                <th class="py-2.5 px-3 text-center">Total SID</th>
+              </tr>
+            </thead>
+            <tbody id="modalTableBody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwSMY4o27r3Sdto3luFUh_rztGVv6GYLjliYHHKMjw1HDC_cqDKiRlUjmguEb3WvBZA/exec";
+    const AUTO_REFRESH_INTERVAL_MS = 120000; // हर 2 मिनट में ऑटो-चेक
+
+    let masterData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    const rowsPerPage = 20;
+    let sortDirection = {};
+
+    let firChartInst = null;
+    let sidChartInst = null;
+    let barChartInst = null;
+
+    let lastKnownUpdatedRaw = "";
+    let isFetchingCloud = false;
+    let autoRefreshTimer = null;
+    let currentModalRecords = [];
+
+    function isValidScriptUrl() {
+      return typeof SCRIPT_URL === "string" && SCRIPT_URL.startsWith("https://script.google.com/macros/s/");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (isValidScriptUrl()) {
+        fetchLiveCloudData(false);
+        startAutoRefresh();
+      } else {
+        const badge = document.getElementById("syncStatusBadge");
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30";
+        badge.textContent = "⚠️ Invalid SCRIPT_URL";
+      }
+    });
+
+    function startAutoRefresh() {
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      autoRefreshTimer = setInterval(() => {
+        if (!document.hidden && isValidScriptUrl()) {
+          fetchLiveCloudData(true);
+        }
+      }, AUTO_REFRESH_INTERVAL_MS);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && masterData.length > 0 && isValidScriptUrl()) {
+        fetchLiveCloudData(true);
+      }
+    });
+
+    function formatISTDisplayTime(rawTime) {
+      if (!rawTime) return "Now";
+      const dateObj = new Date(rawTime);
+      if (!isNaN(dateObj.getTime())) {
+        return dateObj.toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+      }
+      return rawTime;
+    }
+
+    async function fetchLiveCloudData(isAuto = false) {
+      const badge = document.getElementById("syncStatusBadge");
+      if (!isValidScriptUrl()) {
+        alert("कृपया कोड में सही Google Apps Script Web App URL डालें।");
+        return;
+      }
+      if (isFetchingCloud) return;
+      isFetchingCloud = true;
+
+      if (!isAuto || masterData.length === 0) {
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        badge.textContent = "⏳ Syncing from Google Sheet...";
+      }
+
+      try {
+        const sep = SCRIPT_URL.includes("?") ? "&" : "?";
+        const fetchUrl = isAuto ? `${SCRIPT_URL}${sep}_t=${Date.now()}` : SCRIPT_URL;
+        const res = await fetch(fetchUrl, { redirect: "follow" });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          const incomingUpdated = String(data.lastUpdated || "");
+          const formattedTime = formatISTDisplayTime(data.lastUpdated);
+
+          if (isAuto && masterData.length > 0 && incomingUpdated === lastKnownUpdatedRaw) {
+            badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+            badge.textContent = `● Live Synced: ${formattedTime}`;
+            return;
+          }
+
+          masterData = data.records || [];
+          lastKnownUpdatedRaw = incomingUpdated;
+
+          if (data.hierarchyPath) {
+            document.getElementById("hierarchySubtitle").innerHTML =
+              `${data.hierarchyPath} • <span class="text-cyan-300">${data.dateRange || ""}</span>`;
+          }
+
+          badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+          badge.textContent = `● Live Synced: ${formattedTime}`;
+
+          populateDropdowns();
+          applyFilters();
+        } else {
+          throw new Error(data.message || "Failed to load data");
+        }
+      } catch (err) {
+        if (!isAuto || masterData.length === 0) {
+          badge.className = "text-xs px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30";
+          badge.textContent = `⚠️ Sync Error: ${err.message}`;
+        }
+      } finally {
+        isFetchingCloud = false;
+      }
+    }
+
+    // ================= IO CLICK -> FETCH SHEET2 SID DETAILS =================
+    async function openIoSidDetails(ioFullName, ioDisplayName, rank, mobile = "") {
+      const modal = document.getElementById("ioDetailModal");
+      const loader = document.getElementById("modalLoader");
+      const errBox = document.getElementById("modalErrorBox");
+      const tableWrap = document.getElementById("modalTableWrapper");
+
+      const mobBadge = mobile ? ` • 📱 ${mobile}` : "";
+      document.getElementById("modalIoTitle").textContent = `${ioDisplayName} (${rank})${mobBadge}`;
+      document.getElementById("modalSidFilter").value = "ALL";
+      document.getElementById("modalTotalFir").textContent = "0";
+      document.getElementById("modalTotalSid").textContent = "0";
+      document.getElementById("modalLinkedSid").textContent = "0";
+      document.getElementById("modalUnlinkedSid").textContent = "0";
+
+      errBox.classList.add("hidden");
+      tableWrap.classList.add("hidden");
+      loader.classList.remove("hidden");
+      modal.classList.remove("hidden");
+
+      try {
+        const queryKey = mobile ? `${ioDisplayName} MOBILE- ${mobile}` : ioFullName;
+        const sep = SCRIPT_URL.includes("?") ? "&" : "?";
+        const url = `${SCRIPT_URL}${sep}action=getIoDetails&io=${encodeURIComponent(queryKey)}&_t=${Date.now()}`;
+        const res = await fetch(url, { redirect: "follow" });
+        const data = await res.json();
+
+        if (data.status !== "success") {
+          throw new Error(data.message || "डेटा लोड करने में त्रुटि हुई।");
+        }
+
+        currentModalRecords = data.details || [];
+        updateModalSummary();
+        renderModalTable();
+
+        loader.classList.add("hidden");
+        tableWrap.classList.remove("hidden");
+      } catch (err) {
+        loader.classList.add("hidden");
+        errBox.textContent = `⚠️ ${err.message}`;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function updateModalSummary() {
+      const totalFir = currentModalRecords.length;
+      const totalSid = currentModalRecords.reduce((s, r) => s + (Number(r.totalSid) || 0), 0);
+      const linkedSid = currentModalRecords
+        .filter(r => String(r.sidStatus).toLowerCase().includes("linked") && !String(r.sidStatus).toLowerCase().includes("unlinked"))
+        .reduce((s, r) => s + (Number(r.totalSid) || 1), 0);
+      const unlinkedSid = Math.max(0, totalSid - linkedSid);
+
+      document.getElementById("modalTotalFir").textContent = totalFir;
+      document.getElementById("modalTotalSid").textContent = totalSid;
+      document.getElementById("modalLinkedSid").textContent = linkedSid;
+      document.getElementById("modalUnlinkedSid").textContent = unlinkedSid;
+    }
+
+    function renderModalTable() {
+      const filterVal = document.getElementById("modalSidFilter").value;
+      const tbody = document.getElementById("modalTableBody");
+
+      const rows = currentModalRecords.filter(r => {
+        const st = String(r.sidStatus || "").toLowerCase();
+        if (filterVal === "LINKED") return st.includes("linked") && !st.includes("unlinked");
+        if (filterVal === "UNLINKED") return !st.includes("linked") || st.includes("unlinked");
+        return true;
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Sheet2 में इस IO के लिए कोई रिकॉर्ड नहीं मिला।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const firSt = String(r.firStatus || "-");
+        const sidSt = String(r.sidStatus || "-");
+        const firDate = String(r.dateOfFir || "-").trim() || "-";
+
+        const firBadge = firSt.toLowerCase().includes("unlinked")
+          ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">${firSt}</span>`
+          : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">${firSt}</span>`;
+
+        const sidBadge = (sidSt.toLowerCase().includes("linked") && !sidSt.toLowerCase().includes("unlinked"))
+          ? `<span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 font-semibold">${sidSt}</span>`
+          : `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">${sidSt}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-800/60 transition">
+            <td class="py-2.5 px-3 font-mono text-cyan-400 font-bold">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-white">${r.firNo || "-"}</td>
+            <td class="py-2.5 px-3 text-center font-mono text-amber-200">${firDate}</td>
+            <td class="py-2.5 px-3 text-center">${firBadge}</td>
+            <td class="py-2.5 px-3 text-center">${sidBadge}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-cyan-300">${r.totalSid}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function closeIoModal() {
+      document.getElementById("ioDetailModal").classList.add("hidden");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeIoModal();
+    });
+
+    // ================= FILTERS, KPI, CHARTS & MAIN TABLE =================
+    function populateDropdowns() {
+      const ranks = [...new Set(masterData.map(r => r.rank).filter(Boolean))].sort();
+      const psList = [...new Set(masterData.map(r => r.psName).filter(Boolean))].sort();
+
+      document.getElementById("rankFilter").innerHTML =
+        `<option value="ALL">ALL RANKS</option>` + ranks.map(r => `<option value="${r}">${r}</option>`).join("");
+
+      document.getElementById("psFilter").innerHTML =
+        `<option value="ALL">ALL POLICE STATIONS</option>` + psList.map(p => `<option value="${p}">${p}</option>`).join("");
+    }
+
+    function applyFilters() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rank = document.getElementById("rankFilter").value;
+      const ps = document.getElementById("psFilter").value;
+      const firStatus = document.getElementById("firStatusFilter").value;
+      const sidStatus = document.getElementById("sidStatusFilter").value;
+
+      filteredData = masterData.filter(row => {
+        const matchSearch = !query ||
+          String(row.ioFullName).toLowerCase().includes(query) ||
+          String(row.ioName).toLowerCase().includes(query) ||
+          String(row.mobile || "").includes(query);
+        const matchRank = rank === "ALL" || row.rank === rank;
+        const matchPs = ps === "ALL" || row.psName === ps;
+
+        let matchFir = true;
+        if (firStatus === "100") matchFir = row.firTotal > 0 && row.firUnlinked === 0;
+        else if (firStatus === "HIGH") matchFir = row.firPct >= 80;
+        else if (firStatus === "LOW") matchFir = row.firPct < 80;
+        else if (firStatus === "UNLINKED") matchFir = row.firUnlinked > 0;
+
+        let matchSid = true;
+        if (sidStatus === "100") matchSid = row.sidTotal > 0 && row.sidUnlinked === 0 && row.sidDeleted === 0;
+        else if (sidStatus === "PENDING") matchSid = (row.sidUnlinked + row.sidLater + row.sidDeleted) > 0;
+
+        return matchSearch && matchRank && matchPs && matchFir && matchSid;
+      });
+
+      currentPage = 1;
+      updateKPIs();
+      updateCharts();
+      renderTable();
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("rankFilter").value = "ALL";
+      document.getElementById("psFilter").value = "ALL";
+      document.getElementById("firStatusFilter").value = "ALL";
+      document.getElementById("sidStatusFilter").value = "ALL";
+      applyFilters();
+    }
+
+    function sortByField(field) {
+      sortDirection[field] = !sortDirection[field];
+      const asc = sortDirection[field];
+      filteredData.sort((a, b) => {
+        let valA = a[field];
+        let valB = b[field];
+        if (typeof valA === "string") valA = valA.toLowerCase();
+        if (typeof valB === "string") valB = valB.toLowerCase();
+        if (valA < valB) return asc ? -1 : 1;
+        if (valA > valB) return asc ? 1 : -1;
+        return 0;
+      });
+      currentPage = 1;
+      renderTable();
+    }
+
+    function updateKPIs() {
+      const totalIO = filteredData.length;
+      const masterTotalIO = masterData.length || 1;
+
+      const firTotal = filteredData.reduce((acc, r) => acc + (r.firTotal || 0), 0);
+      const firLinked = filteredData.reduce((acc, r) => acc + (r.firLinked || 0), 0);
+      const firUnlinked = filteredData.reduce((acc, r) => acc + (r.firUnlinked || 0), 0);
+
+      const sidTotal = filteredData.reduce((acc, r) => acc + (r.sidTotal || 0), 0);
+      const sidLinked = filteredData.reduce((acc, r) => acc + (r.sidLinked || 0), 0);
+      const sidUnlinked = filteredData.reduce((acc, r) => acc + (r.sidUnlinked || 0), 0);
+      const sidDeleted = filteredData.reduce((acc, r) => acc + (r.sidDeleted || 0), 0);
+      const sidLater = filteredData.reduce((acc, r) => acc + (r.sidLater || 0), 0);
+
+      document.getElementById("kpiTotalIO").textContent = totalIO.toLocaleString();
+      document.getElementById("kpiTotalIOPct").textContent = `${((totalIO / masterTotalIO) * 100).toFixed(1)}% IOs`;
+
+      document.getElementById("kpiFirTotal").textContent = firTotal.toLocaleString();
+      document.getElementById("kpiFirLinked").textContent = firLinked.toLocaleString();
+      document.getElementById("kpiFirLinkedPct").textContent = firTotal ? `${((firLinked / firTotal) * 100).toFixed(1)}%` : "0%";
+
+      document.getElementById("kpiFirUnlinked").textContent = firUnlinked.toLocaleString();
+      document.getElementById("kpiFirUnlinkedPct").textContent = firTotal ? `${((firUnlinked / firTotal) * 100).toFixed(1)}%` : "0%";
+
+      document.getElementById("kpiSidLinked").textContent = sidLinked.toLocaleString();
+      document.getElementById("kpiSidLinkedPct").textContent = sidTotal ? `${((sidLinked / sidTotal) * 100).toFixed(1)}%` : "0%";
+
+      const pendingSid = sidUnlinked + sidLater + sidDeleted;
+      document.getElementById("kpiSidPending").textContent = pendingSid.toLocaleString();
+      document.getElementById("kpiSidPendingDetail").textContent = `${sidUnlinked} Unl / ${sidDeleted} Del`;
+    }
+
+    function updateCharts() {
+      const firLinked = filteredData.reduce((acc, r) => acc + (r.firLinked || 0), 0);
+      const firUnlinked = filteredData.reduce((acc, r) => acc + (r.firUnlinked || 0), 0);
+
+      if (firChartInst) firChartInst.destroy();
+      firChartInst = new Chart(document.getElementById("firDoughnutChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Linked FIRs", "Unlinked FIRs"],
+          datasets: [{
+            data: [firLinked, firUnlinked],
+            backgroundColor: ["#10b981", "#ef4444"],
+            borderColor: "#0f172a",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1", font: { size: 11 } } } }
+        }
+      });
+
+      const sidLinked = filteredData.reduce((acc, r) => acc + (r.sidLinked || 0), 0);
+      const sidUnlinked = filteredData.reduce((acc, r) => acc + (r.sidUnlinked || 0), 0);
+      const sidLater = filteredData.reduce((acc, r) => acc + (r.sidLater || 0), 0);
+      const sidDeleted = filteredData.reduce((acc, r) => acc + (r.sidDeleted || 0), 0);
+
+      if (sidChartInst) sidChartInst.destroy();
+      sidChartInst = new Chart(document.getElementById("sidDoughnutChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Linked SID", "Unlinked SID", "Later", "Deleted"],
+          datasets: [{
+            data: [sidLinked, sidUnlinked, sidLater, sidDeleted],
+            backgroundColor: ["#14b8a6", "#f59e0b", "#6366f1", "#ef4444"],
+            borderColor: "#0f172a",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1", font: { size: 11 } } } }
+        }
+      });
+
+      const topUnlinked = [...filteredData]
+        .filter(r => r.firUnlinked > 0)
+        .sort((a, b) => b.firUnlinked - a.firUnlinked)
+        .slice(0, 7);
+
+      if (barChartInst) barChartInst.destroy();
+      barChartInst = new Chart(document.getElementById("topUnlinkedBarChart"), {
+        type: "bar",
+        data: {
+          labels: topUnlinked.map(r => r.ioName.split(" ").slice(0, 2).join(" ")),
+          datasets: [{
+            label: "Unlinked FIRs",
+            data: topUnlinked.map(r => r.firUnlinked),
+            backgroundColor: "#f43f5e",
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.1)" } },
+            y: { ticks: { color: "#e2e8f0", font: { size: 10 } }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function getPctBadge(pct, total) {
+      if (total === 0) return `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">0.0%</span>`;
+      if (pct >= 90) return `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">${pct.toFixed(1)}%</span>`;
+      if (pct >= 70) return `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">${pct.toFixed(1)}%</span>`;
+      return `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">${pct.toFixed(1)}%</span>`;
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("dataTableBody");
+      const tfoot = document.getElementById("dataTableFoot");
+      const totalPages = Math.max(1, Math.ceil(filteredData.length / rowsPerPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * rowsPerPage;
+      const pageRows = filteredData.slice(start, start + rowsPerPage);
+
+      document.getElementById("tableCountInfo").textContent = `Showing ${filteredData.length ? start + 1 : 0}–${Math.min(start + rowsPerPage, filteredData.length)} of ${filteredData.length.toLocaleString()} IOs`;
+      document.getElementById("pageIndicator").textContent = `${currentPage} / ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = currentPage <= 1;
+      document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+
+      if (pageRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-slate-400">कोई रिकॉर्ड नहीं मिला। कृपया फ़िल्टर बदलें या Google Sheet जाँचें।</td></tr>`;
+        tfoot.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = pageRows.map((r, idx) => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-2.5 px-3 font-mono text-cyan-400 font-bold">${start + idx + 1}</td>
+          <td class="py-2.5 px-3 text-slate-400">${r.psName}</td>
+          <td class="py-2.5 px-3 font-medium">
+            <button onclick="openIoSidDetails('${escapeAttr(r.ioFullName)}', '${escapeAttr(r.ioName)}', '${escapeAttr(r.rank)}', '${escapeAttr(r.mobile || "")}')"
+              class="text-left text-cyan-300 hover:text-white hover:underline font-semibold flex flex-col items-start gap-0.5 transition cursor-pointer"
+              title="${escapeAttr(r.ioName)} का SID विवरण देखें">
+              <span class="flex items-center gap-1.5">
+                <span>${r.ioName}</span>
+              </span>
+              ${r.mobile ? `<span class="text-[11px] font-mono text-slate-400">📱 ${r.mobile}</span>` : ""}
+            </button>
+          </td>
+          <td class="py-2.5 px-3 text-slate-300 border-r border-slate-800">${r.rank}</td>
+          <td class="py-2.5 px-3 text-center font-semibold text-blue-300">${r.firTotal}</td>
+          <td class="py-2.5 px-3 text-center font-semibold text-emerald-300">${r.firLinked}</td>
+          <td class="py-2.5 px-3 text-center">${getPctBadge(r.firPct, r.firTotal)}</td>
+          <td class="py-2.5 px-3 text-center font-bold border-r border-slate-800 ${r.firUnlinked > 0 ? 'text-rose-400' : 'text-slate-500'}">${r.firUnlinked}</td>
+          <td class="py-2.5 px-3 text-center font-semibold text-teal-300">${r.sidTotal}</td>
+          <td class="py-2.5 px-3 text-center font-semibold text-emerald-300">${r.sidLinked}</td>
+          <td class="py-2.5 px-3 text-center">${getPctBadge(r.sidPct, r.sidTotal)}</td>
+          <td class="py-2.5 px-3 text-center ${r.sidUnlinked > 0 ? 'text-amber-400 font-bold' : 'text-slate-500'}">${r.sidUnlinked}</td>
+          <td class="py-2.5 px-3 text-center text-slate-400">${r.sidLater}</td>
+          <td class="py-2.5 px-3 text-center ${r.sidDeleted > 0 ? 'text-rose-400 font-bold' : 'text-slate-500'}">${r.sidDeleted}</td>
+        </tr>
+      `).join("");
+
+      const sumFirTotal = filteredData.reduce((a, b) => a + b.firTotal, 0);
+      const sumFirLinked = filteredData.reduce((a, b) => a + b.firLinked, 0);
+      const sumFirUnlinked = filteredData.reduce((a, b) => a + b.firUnlinked, 0);
+      const sumFirPct = sumFirTotal ? ((sumFirLinked / sumFirTotal) * 100).toFixed(1) : "0.0";
+
+      const sumSidTotal = filteredData.reduce((a, b) => a + b.sidTotal, 0);
+      const sumSidLinked = filteredData.reduce((a, b) => a + b.sidLinked, 0);
+      const sumSidUnlinked = filteredData.reduce((a, b) => a + b.sidUnlinked, 0);
+      const sumSidLater = filteredData.reduce((a, b) => a + b.sidLater, 0);
+      const sumSidDeleted = filteredData.reduce((a, b) => a + b.sidDeleted, 0);
+      const sumSidPct = sumSidTotal ? ((sumSidLinked / sumSidTotal) * 100).toFixed(1) : "0.0";
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-3 px-3 text-right uppercase border-r border-slate-800">Filtered Total (${filteredData.length} IOs):</td>
+          <td class="py-3 px-3 text-center text-blue-300">${sumFirTotal}</td>
+          <td class="py-3 px-3 text-center text-emerald-300">${sumFirLinked}</td>
+          <td class="py-3 px-3 text-center text-cyan-300">${sumFirPct}%</td>
+          <td class="py-3 px-3 text-center text-rose-400 border-r border-slate-800">${sumFirUnlinked}</td>
+          <td class="py-3 px-3 text-center text-teal-300">${sumSidTotal}</td>
+          <td class="py-3 px-3 text-center text-emerald-300">${sumSidLinked}</td>
+          <td class="py-3 px-3 text-center text-cyan-300">${sumSidPct}%</td>
+          <td class="py-3 px-3 text-center text-amber-400">${sumSidUnlinked}</td>
+          <td class="py-3 px-3 text-center text-slate-300">${sumSidLater}</td>
+          <td class="py-3 px-3 text-center text-rose-400">${sumSidDeleted}</td>
+        </tr>
+      `;
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderTable();
+    }
+
+    function downloadFilteredPDF() {
+      if (!filteredData.length) {
+        alert("PDF में डाउनलोड करने के लिए कोई डेटा उपलब्ध नहीं है।");
+        return;
+      }
+      const tbody = document.getElementById("dataTableBody");
+      tbody.innerHTML = filteredData.map((r, idx) => `
+        <tr style="border-bottom: 1px solid #cbd5e1; color: #000000 !important; background-color: #ffffff !important;">
+          <td style="padding: 5px 6px; font-weight: bold;">${idx + 1}</td>
+          <td style="padding: 5px 6px;">${r.psName}</td>
+          <td style="padding: 5px 6px; font-weight: 500;">${r.ioName}</td>
+          <td style="padding: 5px 6px;">${r.rank}</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.firTotal}</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.firLinked}</td>
+          <td style="padding: 5px 6px; text-align: center; font-weight: bold;">${r.firPct.toFixed(1)}%</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.firUnlinked}</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.sidTotal}</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.sidLinked}</td>
+          <td style="padding: 5px 6px; text-align: center; font-weight: bold;">${r.sidPct.toFixed(1)}%</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.sidUnlinked}</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.sidLater}</td>
+          <td style="padding: 5px 6px; text-align: center;">${r.sidDeleted}</td>
+        </tr>
+      `).join("");
+
+      window.print();
+      setTimeout(() => {
+        renderTable();
+      }, 800);
+    }
+  </script>
+</body>
+</html>
